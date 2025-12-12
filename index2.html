@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Complete Web App</title>
+
+<style>
+:root{ --bg:#eef6ff; --card:#fff; --text:#000; --btn:#1a4ed8; }
+.dark{ --bg:#121212; --card:#1e1e1e; --text:#fff; --btn:#4f83ff; }
+
+body{ background:var(--bg); color:var(--text); font-family:Arial; text-align:center; padding:20px; }
+.box{
+  background:var(--card); max-width:360px; margin:12px auto; padding:18px;
+  border-radius:10px; box-shadow:0 4px 10px rgba(0,0,0,.1);
+}
+input,button,textarea{ width:92%; padding:10px; margin:6px 0; }
+button{ background:var(--btn); color:#fff; border:none; border-radius:5px; cursor:pointer; }
+button:hover{ opacity:.9; }
+nav button{ width:auto; margin:4px; }
+#history{ text-align:left; font-size:14px; }
+.hidden{ display:none; }
+
+@media (max-width:600px){
+  body{ padding:10px; }
+  .box{ max-width:95%; padding:15px; }
+  nav.box{ display:flex; flex-wrap:wrap; justify-content:center; }
+  nav.box button{ width:45%; }
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div class="box" id="loginBox">
+  <h2>Login</h2>
+  <input id="user" placeholder="Username">
+  <input id="pass" type="password" placeholder="Password">
+  <label><input type="checkbox" onclick="togglePass()"> Show password</label>
+  <button onclick="login()">Login</button>
+  <div id="msg"></div>
+</div>
+
+<!-- APP -->
+<div id="app" class="hidden">
+
+  <nav class="box">
+    <button onclick="showPage('home')">Home</button>
+    <button onclick="showPage('calc')">Calculator</button>
+    <button onclick="showPage('about')">About</button>
+    <button onclick="toggleMode()">🌙</button>
+    <button onclick="logout()">Logout</button>
+    <button onclick="resetAll()">Reset App</button>
+  </nav>
+
+  <!-- HOME -->
+  <div class="box" id="home">
+    <h3 id="welcome"></h3>
+    <input id="welcomeEdit" placeholder="Edit welcome message">
+    <button onclick="saveWelcome()">Save Welcome</button>
+  </div>
+
+  <!-- CALCULATOR -->
+  <div class="box hidden" id="calc">
+    <h2>Calculator</h2>
+    <input id="a" placeholder="First number">
+    <input id="b" placeholder="Second number">
+    <button onclick="calc('+')">+</button>
+    <button onclick="calc('-')">-</button>
+    <button onclick="calc('*')">*</button>
+    <button onclick="calc('/')">/</button>
+    <button onclick="clearAll()">C</button>
+    <div id="result"></div>
+    <hr><b>History (saved)</b>
+    <div id="history"></div>
+    <button onclick="exportHistory()">Export History</button>
+  </div>
+
+  <!-- ABOUT -->
+  <div class="box hidden" id="about">
+    <h3>About</h3>
+    <p>This app runs fully inside one HTML file.</p>
+    <textarea id="note" placeholder="Your custom note"></textarea>
+    <button onclick="saveNote()">Save Note</button>
+    <div id="noteOut"></div>
+  </div>
+
+</div>
+
+<script>
+/* AUTH */
+function login(){
+  let u=user.value.trim(), p=pass.value.trim();
+  if(!u||!p){ msg.innerText="❌ Fill all fields"; return; }
+
+  if((u==="admin" && p==="1234") || (u==="user" && p==="1111")){
+    loginBox.classList.add("hidden");
+    app.classList.remove("hidden");
+
+    let w = localStorage.getItem("welcome") || ("Welcome, "+u+" 👋");
+    welcome.innerText = w; welcomeEdit.value = w;
+
+    loadHistory(); loadNote();
+    showPage("home");
+    msg.innerText="";
+  } else {
+    msg.innerText="❌ Wrong login";
+  }
+}
+function logout(){
+  app.classList.add("hidden");
+  loginBox.classList.remove("hidden");
+  user.value=pass.value="";
+}
+function togglePass(){ pass.type = pass.type==="password" ? "text" : "password"; }
+
+/* NAV */
+function showPage(id){
+  ["home","calc","about"].forEach(x=>document.getElementById(x).classList.add("hidden"));
+  document.getElementById(id).classList.remove("hidden");
+}
+
+/* WELCOME */
+function saveWelcome(){
+  localStorage.setItem("welcome", welcomeEdit.value);
+  welcome.innerText = welcomeEdit.value;
+}
+
+/* CALC */
+function calc(op){
+  let x=Number(a.value), y=Number(b.value);
+  if(isNaN(x)||isNaN(y)){ result.innerText="❌ Numbers only"; return; }
+  if(op==="/" && y===0){ result.innerText="❌ Divide by zero"; return; }
+
+  let r = op==="+"?x+y : op==="-"?x-y : op==="*"?x*y : x/y;
+  result.innerText="Result: "+r;
+
+  let h = localStorage.getItem("history") || "";
+  h += `${x} ${op} ${y} = ${r}<br>`;
+  localStorage.setItem("history", h);
+  loadHistory();
+}
+function loadHistory(){ history.innerHTML = localStorage.getItem("history") || ""; }
+function clearAll(){ a.value=b.value=result.innerText=""; }
+
+/* EXPORT */
+function exportHistory(){
+  const data = (localStorage.getItem("history")||"No history").replace(/<br>/g,"\n");
+  const blob = new Blob([data], {type:"text/plain"});
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = "calculator_history.txt";
+  link.click();
+}
+
+/* NOTE */
+function saveNote(){
+  localStorage.setItem("note", note.value);
+  noteOut.innerText = "Saved!";
+}
+function loadNote(){ note.value = localStorage.getItem("note") || ""; }
+
+/* MODE */
+function toggleMode(){ document.body.classList.toggle("dark"); }
+
+/* RESET */
+function resetAll(){
+  if(confirm("Reset all data?")){
+    localStorage.clear();
+    location.reload();
+  }
+}
+</script>
+
+</body>
+</html>
+8:08 AM 12/12/2025
